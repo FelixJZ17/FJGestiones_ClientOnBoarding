@@ -72,7 +72,7 @@ IP_HASH_SALT = os.getenv('IP_HASH_SALT', 'change-this-salt')
 ALLOWED_ORIGIN = os.getenv('ALLOWED_ORIGIN', '').rstrip('/')
 
 ALLOWED_PAGES = {
-    'index', 'blog-index', 'presupuesto', 'Area-cliente-login', 'area-cliente', 'contacto', 'calendario-pagos', 'sobre-mi', 'rgpd', 'servicios',
+    'index', 'blog-index', 'presupuesto', 'Area-cliente-login', 'area-cliente', 'contacto', 'sobre-mi', 'rgpd', 'servicios',
     'comparador_RETA',
     'herramientas/autonomo/bienvenida',
     'herramientas/autonomo/obligaciones',
@@ -399,6 +399,16 @@ def send_budget_notification(payload, submission_id):
 @app.get('/')
 def home():
     return send_from_directory(PUBLIC_DIR, 'index.html')
+
+
+@app.get('/pro/<path:tool>.html')
+def pro_tool(tool):
+    return send_from_directory(PUBLIC_DIR / 'pro', f'{tool}.html')
+
+
+@app.get('/blog/<path:article>.html')
+def blog_article(article):
+    return send_from_directory(PUBLIC_DIR / 'blog', f'{article}.html')
 
 
 @app.get('/<path:page>.html')

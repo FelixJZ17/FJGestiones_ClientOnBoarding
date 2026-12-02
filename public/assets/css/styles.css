@@ -352,3 +352,20 @@ body.menu-open {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* Acordeones de la portada */
+.home-accordion > summary {
+    list-style: none;
+}
+
+.home-accordion > summary::-webkit-details-marker {
+    display: none;
+}
+
+.home-accordion-chevron {
+    transition: transform 0.2s ease;
+}
+
+.home-accordion[open] .home-accordion-chevron {
+    transform: rotate(180deg);
+}

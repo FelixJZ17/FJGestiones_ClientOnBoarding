@@ -6,12 +6,12 @@
     <title>Calendario de pagos AEAT | Área PRO</title>
     <meta name="description" content="Consulta privada de vencimientos y pagos fiscales del cliente.">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/js/tailwind-config.js"></script>
+    <script src="../assets/js/tailwind-config.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/styles.css">
     <style>
         @media (max-width: 768px) {
             #calendar-view, #list-view { grid-template-columns: 1fr !important; }
@@ -38,10 +38,10 @@
         .event-badge.is-partial { background: #a855f7; }
     </style>
 </head>
-<body class="flex min-h-screen flex-col bg-slate-50 text-slate-800 antialiased">
+<body data-site-root="../" class="flex min-h-screen flex-col bg-slate-50 text-slate-800 antialiased">
     <header class="border-b border-slate-800 bg-navy-900 text-white">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
-            <a href="area-cliente.html" class="flex min-w-0 items-center gap-3">
+            <a href="../area-cliente.html" class="flex min-w-0 items-center gap-3">
                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300"><i class="fa-solid fa-calendar-days text-lg"></i></span>
                 <span class="min-w-0"><span class="block text-xs font-semibold uppercase tracking-[0.18em] text-teal-300">FJ Gestiones · Área PRO</span><span class="block truncate text-xl font-extrabold sm:text-2xl">Calendario de pagos AEAT</span></span>
             </a>
@@ -76,7 +76,7 @@
 
     <div id="event-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"><div class="flex items-center justify-between gap-4"><h2 id="modal-title" class="text-base font-bold text-navy-900"></h2><button id="modal-close" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></div><div id="modal-content" class="mt-4 space-y-3"></div></div></div>
     <div id="site-footer"></div>
-    <script src="assets/js/footer.js"></script>
-    <script src="assets/js/calendarioAeat.js"></script>
+    <script src="../assets/js/footer.js"></script>
+    <script src="../assets/js/calendarioAeat.js"></script>
 </body>
 </html>
