@@ -72,7 +72,7 @@ IP_HASH_SALT = os.getenv('IP_HASH_SALT', 'change-this-salt')
 ALLOWED_ORIGIN = os.getenv('ALLOWED_ORIGIN', '').rstrip('/')
 
 ALLOWED_PAGES = {
-    'index', 'blog-index', 'presupuesto', 'Area-cliente-login', 'area-cliente', 'contacto', 'calendario-pagos', 'sobre-mi', 'rgpd',
+    'index', 'blog-index', 'presupuesto', 'Area-cliente-login', 'area-cliente', 'contacto', 'calendario-pagos', 'sobre-mi', 'rgpd', 'servicios',
     'comparador_RETA',
     'herramientas/autonomo/bienvenida',
     'herramientas/autonomo/obligaciones',

@@ -48,6 +48,11 @@
             title: 'Una forma clara de acompañar tu gestión',
             subtitle: 'Conoce el enfoque y los principios con los que trabajamos para hacer más sencilla tu gestión fiscal.'
         },
+        servicios: {
+            badge: 'FJ Gestiones · Servicios',
+            title: 'Toda tu gestión, en un mismo sitio',
+            subtitle: 'Gestoría contable y fiscal, trámites laborales y acompañamiento en las solicitudes y gestiones de tu día a día.'
+        },
         rgpd: {
             badge: 'Información legal · RGPD',
             title: 'Tu información merece claridad y cuidado',
@@ -112,6 +117,10 @@
         'sobre-mi': {
             label: 'FJ Gestiones',
             title: 'Sobre mí'
+        },
+        servicios: {
+            label: 'FJ Gestiones',
+            title: 'Servicios'
         },
         rgpd: {
             label: 'Información legal',
@@ -339,7 +348,7 @@
                             '<p class="max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">' + copy.subtitle + '</p>' +
                         '</div>' +
                     '</div>' +
-                '</section>';
+            '</section>';
             return;
         }
 
@@ -369,7 +378,46 @@
                         '</a>' +
                     '</div>' +
                 '</div>' +
-            '</section>';
+                '</section>';
+    }
+
+    /* ---------------------------------------------------------------------
+       Navegación secuencial al final de cada paso de la guía
+       --------------------------------------------------------------------- */
+    function renderStepNavigation() {
+        var currentIndex = STEPS.findIndex(function (step) { return step.id === activeId; });
+        var main = document.querySelector('main');
+        if (currentIndex === -1 || !main) return;
+
+        var previousStep = STEPS[currentIndex - 1];
+        var nextStep = STEPS[currentIndex + 1];
+        var previousLink = previousStep
+            ? '<a class="guide-step-navigation-link guide-step-navigation-link-secondary" href="' + siteFile(previousStep.file) + '" aria-label="Ir al paso ' + previousStep.num + ': ' + previousStep.label + '">' +
+                '<span class="guide-step-navigation-direction"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Anterior</span>' +
+                '<strong>Paso ' + previousStep.num + ': ' + previousStep.label + '</strong>' +
+              '</a>'
+            : '<span class="guide-step-navigation-empty" aria-hidden="true"></span>';
+        var destination = nextStep || STEPS[0];
+        var nextLabel = nextStep ? 'Seguir leyendo' : 'Volver a leer la guía desde el principio';
+        var nextDirection = nextStep ? 'Siguiente' : 'Empezar de nuevo';
+        var nextIcon = nextStep ? 'fa-arrow-right' : 'fa-rotate-left';
+        var nextLink = '<a class="guide-step-navigation-link guide-step-navigation-link-primary" href="' + siteFile(destination.file) + '" aria-label="' + nextLabel + ': paso ' + destination.num + ', ' + destination.label + '">' +
+            '<span class="guide-step-navigation-direction">' + nextDirection + ' <i class="fa-solid ' + nextIcon + '" aria-hidden="true"></i></span>' +
+            '<strong>Paso ' + destination.num + ': ' + destination.label + '</strong>' +
+            (!nextStep ? '<span class="guide-step-navigation-repeat">' + nextLabel + '</span>' : '') +
+          '</a>';
+
+        var navigation = document.createElement('section');
+        navigation.className = 'guide-step-navigation';
+        navigation.setAttribute('aria-label', 'Navegación de la guía');
+        navigation.innerHTML =
+            '<div class="guide-step-navigation-heading">' +
+                '<h2>¿Continuamos?</h2>' +
+                '<span>Paso ' + (currentIndex + 1) + ' de ' + STEPS.length + '</span>' +
+            '</div>' +
+            '<div class="guide-step-navigation-links">' + previousLink + nextLink + '</div>';
+
+        main.appendChild(navigation);
     }
 
     /* ---------------------------------------------------------------------
@@ -470,6 +518,7 @@
     loadVercelAnalytics();
     renderHeader();
     renderHero();
+    renderStepNavigation();
     renderFooter();
     setupMobileMenu();
     updateProgress();
