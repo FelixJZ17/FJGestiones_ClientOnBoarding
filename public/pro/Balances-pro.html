@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balances trimestrales | Área PRO · FJ Gestiones</title>
+    <meta name="description" content="Consulta el resumen trimestral de activo, patrimonio neto y pasivo de tu actividad.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body data-site-root="../" class="flex min-h-screen flex-col bg-slate-50 text-slate-800 antialiased">
+    <header class="border-b border-slate-800 bg-navy-900 text-white">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <a href="../area-cliente.html" class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500 text-lg text-navy-900"><i class="fa-solid fa-scale-balanced"></i></span>
+                <span class="min-w-0"><span class="block text-[10px] font-semibold uppercase tracking-wider text-teal-300 sm:text-xs">Herramienta PRO</span><span class="block truncate text-base font-bold sm:text-lg">Balance trimestral</span></span>
+            </a>
+            <div class="flex shrink-0 items-center gap-2">
+                <a href="../area-cliente.html" class="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 sm:px-4 sm:text-sm"><i class="fa-solid fa-arrow-left"></i><span class="hidden sm:inline">Área cliente</span></a>
+                <button id="logout-button" type="button" class="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 sm:px-4 sm:text-sm"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Salir</span></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-7xl flex-grow flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-6" aria-labelledby="balance-title">
+            <div>
+                <span class="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-teal-700"><i class="fa-solid fa-lock"></i> Datos privados</span>
+                <h1 id="balance-title" class="mt-3 text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">Resumen de balance</h1>
+                <p id="client-caption" class="mt-2 text-sm text-slate-600">Cargando los balances vinculados a tu cuenta…</p>
+            </div>
+            <label id="period-selector-wrap" class="hidden text-xs font-semibold text-slate-600">Año y trimestre
+                <select id="period-selector" class="mt-1 min-w-56 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700"></select>
+            </label>
+        </section>
+
+        <section id="loading-panel" class="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm" role="status">
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-teal-600" aria-hidden="true"></i>
+            <p class="mt-3 text-sm font-semibold text-slate-500">Consultando la información de tu cuenta…</p>
+        </section>
+
+        <section id="error-panel" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm leading-relaxed text-rose-900" role="alert"></section>
+
+        <section id="empty-panel" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center sm:p-12">
+            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl text-slate-500"><i class="fa-solid fa-chart-simple"></i></span>
+            <h2 class="mt-4 text-lg font-bold text-navy-900">Todavía no hay balances disponibles</h2>
+            <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">Cuando la asesoría registre un balance trimestral para tu cuenta, aparecerá aquí.</p>
+        </section>
+
+        <div id="balance-dashboard" class="hidden flex-col gap-6">
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="equation-title">
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h2 id="equation-title" class="text-lg font-extrabold text-navy-900">ACTIVO = PATRIMONIO NETO + PASIVO</h2>
+                        <p id="balance-period-caption" class="mt-1 text-xs font-semibold text-slate-500"></p>
+                    </div>
+                    <span id="balance-check" class="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold"></span>
+                </div>
+
+                <div class="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2 sm:gap-4">
+                    <div>
+                        <div class="mb-2 flex items-center justify-between gap-3"><h3 class="text-sm font-bold text-navy-900">Activo</h3><span id="asset-total" class="text-sm font-extrabold text-navy-900"></span></div>
+                        <div id="asset-bar" class="flex h-80 w-full flex-col-reverse overflow-hidden rounded-xl border border-slate-200 bg-slate-100" role="img" aria-label="Composición vertical del activo"></div>
+                    </div>
+                    <div class="flex items-center justify-center text-xl font-black text-teal-700 sm:text-3xl" aria-hidden="true">=</div>
+                    <div>
+                        <div class="mb-2 flex items-center justify-between gap-3"><h3 class="text-sm font-bold text-navy-900">Patrimonio neto + pasivo</h3><span id="equity-liabilities-total" class="text-sm font-extrabold text-navy-900"></span></div>
+                        <div id="equity-liabilities-bar" class="flex h-80 w-full flex-col-reverse overflow-hidden rounded-xl border border-slate-200 bg-slate-100" role="img" aria-label="Composición vertical del patrimonio neto y pasivo"></div>
+                    </div>
+                </div>
+
+                <div id="balance-legend" class="mt-6 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+                <p class="mt-4 text-xs leading-relaxed text-slate-500">El patrimonio neto agrupa capital social y resultado del ejercicio. El pasivo corriente suma impuestos, deudas con socios, salarios pendientes, otros pasivos a corto plazo y proveedores.</p>
+            </section>
+
+            <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Totales del periodo">
+                <article class="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-blue-700">Activo total</p><p id="kpi-assets" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p></article>
+                <article class="rounded-2xl border border-violet-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-violet-700">Patrimonio neto</p><p id="kpi-equity" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p><p id="equity-detail" class="mt-1 text-xs text-slate-500"></p></article>
+                <article class="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-amber-700">Pasivo corriente</p><p id="kpi-current-liabilities" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p></article>
+                <article class="rounded-2xl border border-rose-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-rose-700">Pasivo total</p><p id="kpi-liabilities" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p></article>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="ratios-title">
+                <div class="mb-4"><h2 id="ratios-title" class="text-lg font-extrabold text-navy-900">Ratios financieros</h2><p class="mt-1 text-xs text-slate-500">Indicadores orientativos calculados para el trimestre seleccionado.</p></div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                    <article class="balance-ratio-card rounded-xl bg-blue-50 p-4"><details class="balance-ratio-help"><summary aria-label="Guía del ratio de liquidez corriente" aria-describedby="ratio-current-guide"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><div class="balance-ratio-tooltip" role="tooltip"><p id="ratio-current-guide"></p></div></details><p class="text-[10px] font-bold uppercase tracking-wide text-blue-700">Liquidez corriente</p><p id="ratio-current" class="mt-2 text-xl font-extrabold text-navy-900">—</p><p class="mt-1 text-[11px] leading-relaxed text-slate-600">Activo corriente / pasivo corriente</p></article>
+                    <article class="balance-ratio-card rounded-xl bg-teal-50 p-4"><details class="balance-ratio-help"><summary aria-label="Guía del ratio de liquidez inmediata" aria-describedby="ratio-cash-guide"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><div class="balance-ratio-tooltip" role="tooltip"><p id="ratio-cash-guide"></p></div></details><p class="text-[10px] font-bold uppercase tracking-wide text-teal-700">Liquidez inmediata</p><p id="ratio-cash" class="mt-2 text-xl font-extrabold text-navy-900">—</p><p class="mt-1 text-[11px] leading-relaxed text-slate-600">Tesorería / pasivo corriente</p></article>
+                    <article class="balance-ratio-card rounded-xl bg-rose-50 p-4"><details class="balance-ratio-help"><summary aria-label="Guía del ratio de endeudamiento" aria-describedby="ratio-debt-guide"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><div class="balance-ratio-tooltip" role="tooltip"><p id="ratio-debt-guide"></p></div></details><p class="text-[10px] font-bold uppercase tracking-wide text-rose-700">Endeudamiento</p><p id="ratio-debt" class="mt-2 text-xl font-extrabold text-navy-900">—</p><p class="mt-1 text-[11px] leading-relaxed text-slate-600">Pasivo total / activo total</p></article>
+                    <article class="balance-ratio-card rounded-xl bg-violet-50 p-4"><details class="balance-ratio-help"><summary aria-label="Guía del ratio de autonomía financiera" aria-describedby="ratio-autonomy-guide"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><div class="balance-ratio-tooltip" role="tooltip"><p id="ratio-autonomy-guide"></p></div></details><p class="text-[10px] font-bold uppercase tracking-wide text-violet-700">Autonomía financiera</p><p id="ratio-autonomy" class="mt-2 text-xl font-extrabold text-navy-900">—</p><p class="mt-1 text-[11px] leading-relaxed text-slate-600">Patrimonio neto / activo total</p></article>
+                    <article class="balance-ratio-card rounded-xl bg-amber-50 p-4"><details class="balance-ratio-help"><summary aria-label="Guía del fondo de maniobra" aria-describedby="working-capital-guide"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></summary><div class="balance-ratio-tooltip" role="tooltip"><p id="working-capital-guide"></p></div></details><p class="text-[10px] font-bold uppercase tracking-wide text-amber-700">Fondo de maniobra</p><p id="working-capital" class="mt-2 text-xl font-extrabold text-navy-900">0,00 €</p><p class="mt-1 text-[11px] leading-relaxed text-slate-600">Activo corriente − pasivo corriente</p></article>
+                </div>
+                <p class="mt-4 text-[11px] leading-relaxed text-slate-500">Son indicadores de lectura general; su interpretación depende del sector, la actividad y la composición de las partidas.</p>
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="record-id-title">
+                <div class="flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
+                    <div><h2 id="record-id-title" class="text-sm font-bold text-navy-900">Registro del balance</h2><p class="mt-1 text-xs text-slate-500">Identificador para cualquier consulta sobre este periodo.</p></div>
+                    <code id="record-id" class="max-w-full break-all rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600"></code>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script src="../assets/js/balancesPro.js"></script>
+    <script src="../assets/js/footer.js"></script>
+</body>
+</html>

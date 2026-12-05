@@ -84,6 +84,7 @@ ALLOWED_PAGES = {
     'herramientas/autonomo/factura',
     'herramientas/autonomo/crea-tu-factura',
     'herramientas/autonomo/crea-tu-presupuesto',
+    'herramientas/autonomo/dashboard-autonomo',
     'herramientas/autonomo/checklist',
     'herramientas/autonomo/cuestionario',
     'herramientas/planificacion/proyector_tesoreria',
@@ -591,6 +592,82 @@ def pro_aeat_calendar():
         return jsonify({'error': 'No se pudo cargar el calendario de pagos.'}), 503
 
     return jsonify({'client': username, 'events': response.data or []})
+
+
+@app.get('/api/pro/balances')
+@limiter.limit('60 per minute')
+def pro_balances():
+    client_id = session.get('cliente_id')
+    if not client_id:
+        return jsonify({'error': 'Sesión no válida.'}), 401
+    if not SUPABASE_CLIENT:
+        return jsonify({'error': 'La consulta de balances todavía no está configurada.'}), 503
+
+    try:
+        response = (
+            SUPABASE_CLIENT.table('balances_pro')
+            .select(
+                'id_registro, anio, trimestre, activo_no_corriente, tesoreria, deuda_clientes, '
+                'otros_activos_corrientes, capital_social, resultado_ejercicio, pasivo_no_corriente, '
+                'deudas_impuestos, deudas_socios, salarios_pendientes, otros_pasivos_corto_plazo, '
+                'deudas_proveedores, activo_total, patrimonio_neto, pasivo_corriente, pasivo_total, diferencia_balance'
+            )
+            .eq('id_cliente', str(client_id))
+            .order('anio', desc=True)
+            .order('trimestre', desc=True)
+            .execute()
+        )
+    except Exception:
+        app.logger.exception('No se pudieron consultar los balances del cliente autenticado')
+        return jsonify({'error': 'No se pudieron cargar los balances.'}), 500
+
+    result = jsonify({'records': response.data or []})
+    result.headers['Cache-Control'] = 'private, no-store'
+    return result
+
+
+@app.get('/api/pro/gestoria-receipts')
+@limiter.limit('60 per minute')
+def pro_gestoria_receipts():
+    client_id = session.get('cliente_id')
+    if not client_id:
+        return jsonify({'error': 'Sesión no válida.'}), 401
+    if not SUPABASE_CLIENT:
+        return jsonify({'error': 'La consulta de recibos todavía no está configurada.'}), 503
+
+    def fetch_client_rows(table_name, columns, order_fields):
+        result_rows = []
+        offset = 0
+        page_size = 1000
+        while True:
+            query = SUPABASE_CLIENT.table(table_name).select(columns).eq('id_cliente', str(client_id))
+            for field, descending in order_fields:
+                query = query.order(field, desc=descending)
+            response = query.range(offset, offset + page_size - 1).execute()
+            page_rows = response.data or []
+            result_rows.extend(page_rows)
+            if len(page_rows) < page_size:
+                return result_rows
+            offset += page_size
+
+    try:
+        movements = fetch_client_rows(
+            'gestoria_movimientos',
+            'id_movimiento, tipo, fecha, fecha_vencimiento, concepto, num_fra, referencia_pago, importe, created_at',
+            [('fecha', False), ('created_at', False)],
+        )
+        allocations = fetch_client_rows(
+            'gestoria_pago_asignaciones',
+            'id_asignacion, id_pago, id_recibo, importe_asignado, created_at',
+            [('created_at', False)],
+        )
+    except Exception:
+        app.logger.exception('No se pudieron consultar los recibos del cliente autenticado')
+        return jsonify({'error': 'No se pudieron cargar los recibos.'}), 500
+
+    result = jsonify({'movimientos': movements, 'asignaciones': allocations})
+    result.headers['Cache-Control'] = 'private, no-store'
+    return result
 
 
 @app.post('/api/questionnaire')

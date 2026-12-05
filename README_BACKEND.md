@@ -26,6 +26,12 @@ El formulario de `presupuesto.html` utiliza el endpoint `/api/budget` y se guard
 
 El calendario PRO del área cliente utiliza `/api/pro/aeat-calendar` y la tabla `aeat_payment_events` de Supabase. Cada fila debe usar en `cliente` exactamente el mismo usuario que figura en `cliente_usuarios.username`; el backend filtra siempre por la sesión autenticada y nunca acepta el cliente desde el navegador. Para administrarlo inicialmente, usa el Table Editor de Supabase con MFA habilitado. `supabase_schema.sql` incluye los campos de vencimiento, importes, estado, plazos, comprobaciones y `fecha_pago`.
 
+La herramienta PRO de balances utiliza `/api/pro/balances` y la tabla `balances_pro`. Ejecuta el bloque actualizado de `supabase_schema.sql` en el SQL Editor de Supabase. `DATABASE-UI/admin-UI.py` incluye un CRUD de administración para crear, consultar, modificar y eliminar balances; `id_cliente` debe ser el mismo `id` de `cliente_usuarios` y `id_registro` se genera automáticamente. La tabla calcula los totales y mantiene una fila única por cliente, año y trimestre. El endpoint obtiene `id_cliente` de la sesión Flask; no acepta un identificador de cliente enviado por el navegador. Los clientes solo tienen lectura.
+
+La herramienta PRO de recibos usa `gestoria_movimientos` como libro cronológico y `gestoria_pago_asignaciones` para distribuir un pago entre uno o varios recibos. En `DATABASE-UI/admin-UI.py`, el administrador puede crear/editar/eliminar recibos y pagos y repartir pagos entre facturas. Ejecuta el esquema actualizado en Supabase antes de usarla. `id_cliente` debe ser el mismo `id` de `cliente_usuarios`; `num_fra` es único por cliente. El endpoint `/api/pro/gestoria-receipts` filtra ambas tablas por el `id_cliente` de la sesión y la web del cliente es solo de consulta.
+
+En la administración de recibos también puedes descargar una plantilla Excel e importar las hojas `Recibos` y `Pagos` en una sola operación atómica. Para distribuir una transferencia entre varias facturas, repite el mismo `ID pago (grupo)` en una fila por recibo, con sus importes asignados.
+
 No abras `cuestionario.html` directamente con `file://` ni desde otro servidor de desarrollo: en ese caso `/api/questionnaire` no existe y el navegador mostrará `Failed to fetch`. Comprueba primero `http://127.0.0.1:5000/api/health`; debe devolver `{"ok": true}`. Si falla un envío, revisa la pestaña Network del navegador y la consola donde está ejecutándose Flask.
 
 ## Gmail

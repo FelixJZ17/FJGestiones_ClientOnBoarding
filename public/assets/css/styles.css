@@ -369,3 +369,66 @@ body.menu-open {
 .home-accordion[open] .home-accordion-chevron {
     transform: rotate(180deg);
 }
+
+/* Ayuda contextual de los ratios del balance PRO */
+.balance-ratio-card {
+    position: relative;
+}
+
+.balance-ratio-help {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.7rem;
+    z-index: 20;
+}
+
+.balance-ratio-help > summary {
+    display: flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: #64748b;
+    cursor: help;
+    list-style: none;
+}
+
+.balance-ratio-help > summary::-webkit-details-marker {
+    display: none;
+}
+
+.balance-ratio-help > summary:hover,
+.balance-ratio-help > summary:focus-visible {
+    color: #0f766e;
+    background: rgba(255, 255, 255, 0.75);
+}
+
+.balance-ratio-tooltip {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    right: 0;
+    z-index: 60;
+    width: 18rem;
+    max-width: calc(100vw - 3rem);
+    padding: 0.8rem 0.9rem;
+    border: 1px solid #334155;
+    border-radius: 0.75rem;
+    color: #f8fafc;
+    background: #0f172a;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.2);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+
+.balance-ratio-card:hover .balance-ratio-tooltip,
+.balance-ratio-card:focus-within .balance-ratio-tooltip,
+.balance-ratio-help[open] .balance-ratio-tooltip {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}

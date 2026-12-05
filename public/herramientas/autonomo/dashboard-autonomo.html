@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de ingresos y gastos | FJ Gestiones</title>
+    <meta name="description" content="Organiza ingresos y gastos de tu actividad, revisa tendencias, IVA orientativo y movimientos pendientes desde un Excel procesado en tu navegador.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../assets/js/tailwind-config.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../assets/css/styles.css">
+</head>
+<body data-site-root="../../" class="flex min-h-screen flex-col bg-slate-50 text-slate-800 antialiased">
+    <header class="border-b border-slate-800 bg-navy-900 text-white">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <a href="../../index.html" class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500 text-lg text-navy-900"><i class="fa-solid fa-chart-pie"></i></span>
+                <span class="min-w-0"><span class="block text-[10px] font-semibold uppercase tracking-wider text-teal-300 sm:text-xs">Herramienta fiscal</span><span class="block truncate text-base font-bold sm:text-lg">Dashboard de autónomo</span></span>
+            </a>
+            <a href="../../index.html" class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 sm:px-4 sm:text-sm"><i class="fa-solid fa-arrow-left"></i><span>Volver</span></a>
+        </div>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-7xl flex-grow flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <section class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6" aria-labelledby="dashboard-title">
+            <div class="max-w-3xl">
+                <span class="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-teal-700"><i class="fa-solid fa-chart-column"></i> Organización fiscal</span>
+                <h1 id="dashboard-title" class="mt-3 text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">Ingresos y gastos de tu actividad</h1>
+                <p class="mt-2 text-sm leading-relaxed text-slate-600">Importa tus movimientos y consulta totales, tendencias, IVA y operaciones pendientes en un mismo panel.</p>
+            </div>
+            <div class="flex shrink-0 flex-col gap-2 sm:items-end">
+                <button id="upload-button" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-navy-700"><i class="fa-solid fa-file-arrow-up text-teal-300"></i>Importar Excel</button>
+                <input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only">
+                <div class="flex flex-wrap gap-3 text-xs">
+                    <button id="demo-button" type="button" class="font-semibold text-teal-700 underline decoration-teal-300 underline-offset-2 hover:text-teal-900">Ver datos de ejemplo</button>
+                    <button id="clear-button" type="button" class="font-semibold text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-rose-700">Limpiar datos</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs leading-relaxed text-blue-950" aria-label="Privacidad y límites de la herramienta">
+            <i class="fa-solid fa-shield-halved mt-0.5 text-base text-blue-700" aria-hidden="true"></i>
+            <p><strong>Privacidad:</strong> el Excel se procesa en este navegador; no se envía a FJ Gestiones ni se guarda al cerrar la página. Admite archivos `.xlsx` de hasta 5 MB y hojas de hasta 5.000 movimientos. Los resultados son orientativos y dependen de la calidad de tus datos.</p>
+        </section>
+
+        <p id="file-status" class="hidden rounded-xl border p-3 text-sm" role="status" aria-live="polite"></p>
+
+        <details class="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <summary class="flex cursor-pointer items-center gap-3 p-4 text-sm font-bold text-navy-900 sm:p-5">
+                <i class="fa-solid fa-circle-info text-teal-600" aria-hidden="true"></i>
+                Estructura requerida del Excel
+                <i class="fa-solid fa-chevron-down ml-auto text-xs text-slate-400" aria-hidden="true"></i>
+            </summary>
+            <div class="border-t border-slate-100 px-4 py-4 text-xs leading-relaxed text-slate-600 sm:px-5">
+                <p>El libro puede incluir las hojas <strong>Movimientos</strong> y <strong>Pendientes</strong>. Si no tienes documentos pendientes, puedes omitir esa hoja; si la incluyes, debe tener sus encabezados aunque todavía no tenga filas.</p>
+                <h3 class="mt-4 font-bold text-navy-900">Hoja Movimientos</h3>
+                <div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700">Fecha · Tipo · Categoría · Concepto · Cliente/Proveedor · Referencia · Base (€) · IVA (€) · Retención IRPF (€) · Total (€) · Deducible (%)</div>
+                <ul class="mt-3 grid gap-1 sm:grid-cols-2">
+                    <li><strong>Fecha:</strong> fecha de Excel o formato AAAA-MM-DD.</li>
+                    <li><strong>Tipo:</strong> Ingreso o Gasto.</li>
+                    <li><strong>Importes:</strong> celdas numéricas, sin escribir el símbolo €.</li>
+                    <li><strong>Deducible (%):</strong> de 0 a 100; obligatorio para gastos.</li>
+                    <li><strong>Total (€):</strong> puede dejarse vacío; se calcula como base + IVA − retención.</li>
+                </ul>
+                <p class="mt-2">Categoría, concepto, fecha, tipo y base son obligatorios. Cliente/Proveedor y Referencia son opcionales. Si una factura incluye varios tipos de IVA, puedes dividirla en filas por tipo impositivo.</p>
+                <h3 class="mt-4 font-bold text-navy-900">Hoja Pendientes</h3>
+                <div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700">Fecha · Proveedor · Concepto · Documento pendiente · Importe estimado (€) · Referencia · Observaciones</div>
+                <p class="mt-2">Proveedor, concepto y documento pendiente son obligatorios. Fecha e importe estimado pueden quedar vacíos. El importe estimado debe ser numérico; se usa para los totales por proveedor. Cada fila representa un documento que falta.</p>
+                <p class="mt-2">Ejemplo: <code>2026-01-15 | Inmuebles Norte | Alquiler de enero | Factura | 786.50 | ALQ-01 | Falta recibirla</code></p>
+            </div>
+        </details>
+
+        <div class="flex gap-2 border-b border-slate-200" role="tablist" aria-label="Secciones del dashboard">
+            <button id="tab-movements" type="button" role="tab" aria-selected="true" aria-controls="panel-movements" class="inline-flex items-center gap-2 border-b-2 border-teal-600 px-4 py-3 text-sm font-bold text-teal-800">
+                <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> Movimientos <span id="movement-tab-count" class="rounded-full bg-teal-50 px-2 py-0.5 text-[10px]">0</span>
+            </button>
+            <button id="tab-pending" type="button" role="tab" aria-selected="false" aria-controls="panel-pending" class="inline-flex items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-bold text-slate-500 hover:text-navy-900">
+                <i class="fa-solid fa-file-circle-question" aria-hidden="true"></i> Pendientes <span id="pending-tab-count" class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px]">0</span>
+            </button>
+        </div>
+
+        <section id="panel-movements" role="tabpanel" aria-labelledby="tab-movements" tabindex="0" class="flex flex-col gap-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="filters-title">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 id="filters-title" class="text-sm font-extrabold text-navy-900">Filtrar movimientos</h2>
+                    <p id="dataset-caption" class="mt-1 text-xs text-slate-500">Aún no has importado movimientos.</p>
+                </div>
+                <button id="reset-filters" type="button" class="text-xs font-bold text-teal-700 hover:text-teal-900">Restablecer filtros</button>
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                <label class="text-xs font-semibold text-slate-600">Desde<input id="filter-from" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"></label>
+                <label class="text-xs font-semibold text-slate-600">Hasta<input id="filter-to" type="date" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"></label>
+                <label class="text-xs font-semibold text-slate-600">Año<select id="filter-year" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"><option value="">Todos</option></select></label>
+                <label class="text-xs font-semibold text-slate-600">Mes o trimestre<select id="filter-period" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"><option value="">Todo el periodo</option><option value="Q1">1.er trimestre</option><option value="Q2">2.º trimestre</option><option value="Q3">3.er trimestre</option><option value="Q4">4.º trimestre</option><option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option><option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option><option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></label>
+                <label class="text-xs font-semibold text-slate-600">Tipo<select id="filter-type" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"><option value="">Todos</option><option value="Ingreso">Ingresos</option><option value="Gasto">Gastos</option></select></label>
+                <label class="text-xs font-semibold text-slate-600">Categoría<select id="filter-category" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"><option value="">Todas</option></select></label>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtros rápidos de fecha">
+                <span class="mr-1 text-xs font-semibold text-slate-500">Rápidos:</span>
+                <button type="button" data-period-shortcut="year" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800">Este año</button>
+                <button type="button" data-period-shortcut="quarter" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800">Este trimestre</button>
+                <button type="button" data-period-shortcut="month" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800">Este mes</button>
+                <button type="button" data-period-shortcut="all" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800">Todo el histórico</button>
+            </div>
+            <label class="mt-3 block text-xs font-semibold text-slate-600">Buscar concepto, cliente o referencia<input id="filter-search" type="search" placeholder="Ej.: alquiler, Cliente A, F-001" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"></label>
+        </section>
+
+        <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Resumen fiscal orientativo">
+            <article class="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-emerald-700">Ingresos · base</p><p id="kpi-income" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p><p class="mt-1 text-xs text-slate-500">Antes de IVA y retenciones</p></article>
+            <article class="rounded-2xl border border-rose-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-rose-700">Gastos deducibles · base</p><p id="kpi-deductible" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p><p class="mt-1 text-xs text-slate-500">Según el porcentaje indicado en el Excel</p></article>
+            <article class="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-blue-700">Resultado orientativo</p><p id="kpi-result" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p><p class="mt-1 text-xs text-slate-500">Ingresos base menos gasto deducible</p></article>
+            <article class="rounded-2xl border border-violet-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-violet-700">Saldo de IVA orientativo</p><p id="kpi-vat" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p><p class="mt-1 text-xs text-slate-500">Repercutido menos soportado</p></article>
+            <article class="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-amber-700">Retenciones soportadas</p><p id="kpi-withholding" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p><p class="mt-1 text-xs text-slate-500">IRPF retenido por clientes en tus ingresos</p></article>
+        </section>
+
+        <section class="grid grid-cols-1 gap-5 xl:grid-cols-2" aria-label="Gráficas de ingresos y gastos">
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div class="mb-4"><h2 class="font-bold text-navy-900">Evolución de ingresos y gastos totales</h2><p class="mt-1 text-xs text-slate-500">Progresión mensual de los movimientos incluidos en los filtros.</p></div>
+                <div class="relative h-72"><canvas id="monthly-chart" aria-label="Gráfico de líneas con la evolución de ingresos y gastos"></canvas></div>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div class="mb-4"><h2 class="font-bold text-navy-900">Gastos por categoría</h2><p class="mt-1 text-xs text-slate-500">Distribución de la base de gastos según el filtro aplicado.</p></div>
+                <div class="relative h-72"><canvas id="category-chart" aria-label="Gráfico de gastos por categoría"></canvas></div>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div class="mb-4"><h2 class="font-bold text-navy-900">Ingresos por cliente</h2><p class="mt-1 text-xs text-slate-500">Clientes con mayor volumen según el importe total.</p></div>
+                <div class="relative h-72"><canvas id="client-chart" aria-label="Gráfico de ingresos totales por cliente"></canvas></div>
+            </article>
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div class="mb-4"><h2 class="font-bold text-navy-900">Gastos por proveedor</h2><p class="mt-1 text-xs text-slate-500">Proveedores con mayor volumen según el importe total.</p></div>
+                <div class="relative h-72"><canvas id="supplier-chart" aria-label="Gráfico de gastos totales por proveedor"></canvas></div>
+            </article>
+        </section>
+
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="movements-title">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+                <div><h2 id="movements-title" class="font-bold text-navy-900">Detalle de movimientos</h2><p id="table-caption" class="mt-1 text-xs text-slate-500">0 movimientos</p></div>
+                <div class="flex items-center gap-2"><button id="previous-page" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">Anterior</button><span id="page-caption" class="min-w-16 text-center text-xs text-slate-500">0 / 0</span><button id="next-page" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">Siguiente</button></div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-[980px] w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Tipo</th><th class="px-3 py-3">Categoría / concepto</th><th class="px-3 py-3">Cliente / proveedor</th><th class="px-3 py-3">Referencia</th><th class="px-3 py-3 text-right">Base</th><th class="px-3 py-3 text-right">IVA</th><th class="px-3 py-3 text-right">Retención</th><th class="px-3 py-3 text-right">Total</th><th class="px-3 py-3 text-right">Deducible</th></tr></thead>
+                    <tbody id="movements-body" class="divide-y divide-slate-100"><tr><td colspan="10" class="px-3 py-10 text-center text-slate-400">Importa un Excel o carga los datos de ejemplo para empezar.</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+
+        <p class="text-xs leading-relaxed text-slate-500">Este panel sirve para organizar y revisar datos, no sustituye a la contabilidad ni determina por sí solo qué gastos son fiscalmente deducibles. Comprueba los importes y criterios con tu asesoría antes de presentar impuestos.</p>
+        </section>
+
+        <section id="panel-pending" role="tabpanel" aria-labelledby="tab-pending" tabindex="0" class="hidden flex-col gap-5" hidden>
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
+                <h2 class="font-bold"><i class="fa-solid fa-file-circle-question mr-2 text-amber-700" aria-hidden="true"></i>Documentación que todavía falta</h2>
+                <p class="mt-1">Añade estos registros en la hoja <strong>Pendientes</strong>. Cuando recibas el documento, incorpóralo a Movimientos y elimínalo de esta lista.</p>
+            </div>
+
+            <section class="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Resumen de documentos pendientes">
+                <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-amber-700">Documentos pendientes</p><p id="pending-count-total" class="mt-2 text-2xl font-extrabold text-navy-900">0</p></article>
+                <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-teal-700">Importe estimado pendiente</p><p id="pending-amount-total" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p><p class="mt-1 text-xs text-slate-500">Suma de importes conocidos</p></article>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="pending-filter-title">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label id="pending-filter-title" class="text-xs font-semibold text-slate-600">Filtrar por proveedor<select id="pending-provider-filter" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"><option value="">Todos los proveedores</option></select></label>
+                    <label class="text-xs font-semibold text-slate-600">Buscar concepto o documento<input id="pending-search" type="search" placeholder="Ej.: alquiler, factura" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-700"></label>
+                </div>
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="supplier-totals-title">
+                <div class="border-b border-slate-100 p-4 sm:p-5"><h2 id="supplier-totals-title" class="font-bold text-navy-900">Totales por proveedor</h2><p class="mt-1 text-xs text-slate-500">El importe suma únicamente los documentos con una estimación indicada.</p></div>
+                <div class="overflow-x-auto"><table class="min-w-[520px] w-full text-left text-sm"><thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Proveedor</th><th class="px-4 py-3 text-right">Documentos pendientes</th><th class="px-4 py-3 text-right">Importe estimado</th></tr></thead><tbody id="pending-suppliers-body" class="divide-y divide-slate-100"><tr><td colspan="3" class="px-4 py-8 text-center text-slate-400">No hay documentos pendientes.</td></tr></tbody></table></div>
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pending-detail-title">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+                    <div><h2 id="pending-detail-title" class="font-bold text-navy-900">Detalle de documentos pendientes</h2><p id="pending-detail-count" class="mt-1 text-xs text-slate-500">0 documentos</p></div>
+                    <div class="flex items-center gap-2"><button id="pending-previous-page" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">Anterior</button><span id="pending-page-caption" class="min-w-16 text-center text-xs text-slate-500">0 / 0</span><button id="pending-next-page" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">Siguiente</button></div>
+                </div>
+                <div class="overflow-x-auto"><table class="min-w-[900px] w-full text-left text-xs"><thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Proveedor</th><th class="px-3 py-3">Concepto</th><th class="px-3 py-3">Documento pendiente</th><th class="px-3 py-3 text-right">Importe estimado</th><th class="px-3 py-3">Referencia</th><th class="px-3 py-3">Observaciones</th></tr></thead><tbody id="pending-detail-body" class="divide-y divide-slate-100"><tr><td colspan="7" class="px-3 py-8 text-center text-slate-400">No hay documentos pendientes.</td></tr></tbody></table></div>
+            </section>
+        </section>
+    </main>
+
+    <div id="site-footer"></div>
+    <script src="../../assets/js/dashboardAutonomo.js"></script>
+    <script src="../../assets/js/footer.js"></script>
+</body>
+</html>

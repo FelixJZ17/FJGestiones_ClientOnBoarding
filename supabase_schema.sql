@@ -58,3 +58,704 @@ alter table public.aeat_payment_events enable row level security;
 
 create index if not exists aeat_payment_events_cliente_fecha_idx
     on public.aeat_payment_events (cliente, fecha_vto);
+
+create table if not exists public.balances_pro (
+    id_registro uuid primary key default gen_random_uuid(),
+    id_cliente text not null,
+    anio integer not null check (anio between 1900 and 9999),
+    trimestre smallint not null check (trimestre between 1 and 4),
+    activo_no_corriente numeric(14, 2) not null default 0 check (activo_no_corriente >= 0),
+    tesoreria numeric(14, 2) not null default 0 check (tesoreria >= 0),
+    deuda_clientes numeric(14, 2) not null default 0 check (deuda_clientes >= 0),
+    otros_activos_corrientes numeric(14, 2) not null default 0 check (otros_activos_corrientes >= 0),
+    capital_social numeric(14, 2) not null default 0 check (capital_social >= 0),
+    resultado_ejercicio numeric(14, 2) not null default 0,
+    pasivo_no_corriente numeric(14, 2) not null default 0 check (pasivo_no_corriente >= 0),
+    deudas_impuestos numeric(14, 2) not null default 0 check (deudas_impuestos >= 0),
+    deudas_socios numeric(14, 2) not null default 0 check (deudas_socios >= 0),
+    salarios_pendientes numeric(14, 2) not null default 0 check (salarios_pendientes >= 0),
+    otros_pasivos_corto_plazo numeric(14, 2) not null default 0 check (otros_pasivos_corto_plazo >= 0),
+    deudas_proveedores numeric(14, 2) not null default 0 check (deudas_proveedores >= 0),
+    activo_total numeric(14, 2) generated always as (
+        activo_no_corriente + tesoreria + deuda_clientes + otros_activos_corrientes
+    ) stored,
+    patrimonio_neto numeric(14, 2) generated always as (
+        capital_social + resultado_ejercicio
+    ) stored,
+    pasivo_corriente numeric(14, 2) generated always as (
+        deudas_impuestos + deudas_socios + salarios_pendientes + otros_pasivos_corto_plazo + deudas_proveedores
+    ) stored,
+    pasivo_total numeric(14, 2) generated always as (
+        pasivo_no_corriente + deudas_impuestos + deudas_socios + salarios_pendientes + otros_pasivos_corto_plazo + deudas_proveedores
+    ) stored,
+    diferencia_balance numeric(14, 2) generated always as (
+        activo_no_corriente + tesoreria + deuda_clientes + otros_activos_corrientes
+        - capital_social - resultado_ejercicio - pasivo_no_corriente
+        - deudas_impuestos - deudas_socios - salarios_pendientes
+        - otros_pasivos_corto_plazo - deudas_proveedores
+    ) stored,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (id_cliente, anio, trimestre)
+);
+
+alter table public.balances_pro enable row level security;
+
+create index if not exists balances_pro_cliente_periodo_idx
+    on public.balances_pro (id_cliente, anio desc, trimestre desc);
+
+create or replace function public.set_balances_pro_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+    new.updated_at = now();
+    return new;
+end;
+$$;
+
+drop trigger if exists balances_pro_updated_at on public.balances_pro;
+create trigger balances_pro_updated_at
+    before update on public.balances_pro
+    for each row execute function public.set_balances_pro_updated_at();
+
+create table if not exists public.gestoria_movimientos (
+    id_movimiento uuid primary key default gen_random_uuid(),
+    id_cliente text not null,
+    tipo text not null check (tipo in ('recibo', 'pago')),
+    fecha date not null,
+    fecha_vencimiento date,
+    concepto text not null,
+    num_fra text,
+    referencia_pago text,
+    importe numeric(14, 2) not null check (importe > 0),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (id_movimiento, id_cliente),
+    check (
+        (tipo = 'recibo' and num_fra is not null and fecha_vencimiento is not null and referencia_pago is null)
+        or (tipo = 'pago' and num_fra is null and fecha_vencimiento is null)
+    )
+);
+
+create unique index if not exists gestoria_recibos_cliente_numero_uidx
+    on public.gestoria_movimientos (id_cliente, lower(num_fra))
+    where tipo = 'recibo';
+
+create index if not exists gestoria_movimientos_cliente_fecha_idx
+    on public.gestoria_movimientos (id_cliente, fecha, created_at);
+
+alter table public.gestoria_movimientos enable row level security;
+
+create table if not exists public.gestoria_pago_asignaciones (
+    id_asignacion uuid primary key default gen_random_uuid(),
+    id_cliente text not null,
+    id_pago uuid not null,
+    id_recibo uuid not null,
+    importe_asignado numeric(14, 2) not null check (importe_asignado > 0),
+    created_at timestamptz not null default now(),
+    unique (id_pago, id_recibo),
+    foreign key (id_pago, id_cliente)
+        references public.gestoria_movimientos (id_movimiento, id_cliente) on delete cascade,
+    foreign key (id_recibo, id_cliente)
+        references public.gestoria_movimientos (id_movimiento, id_cliente) on delete restrict,
+    check (id_pago <> id_recibo)
+);
+
+create index if not exists gestoria_pago_asignaciones_cliente_recibo_idx
+    on public.gestoria_pago_asignaciones (id_cliente, id_recibo);
+
+alter table public.gestoria_pago_asignaciones enable row level security;
+
+create or replace function public.set_gestoria_movimientos_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+    new.updated_at = now();
+    return new;
+end;
+$$;
+
+drop trigger if exists gestoria_movimientos_updated_at on public.gestoria_movimientos;
+create trigger gestoria_movimientos_updated_at
+    before update on public.gestoria_movimientos
+    for each row execute function public.set_gestoria_movimientos_updated_at();
+
+create or replace function public.validate_gestoria_payment_allocation()
+returns trigger
+language plpgsql
+as $$
+declare
+    payment_type text;
+    payment_total numeric(14, 2);
+    receipt_type text;
+    already_allocated numeric(14, 2);
+begin
+    select tipo, importe into payment_type, payment_total
+    from public.gestoria_movimientos
+    where id_movimiento = new.id_pago and id_cliente = new.id_cliente
+    for update;
+
+    if not found or payment_type <> 'pago' then
+        raise exception 'La asignación debe apuntar a un pago del mismo cliente.';
+    end if;
+
+    select tipo into receipt_type
+    from public.gestoria_movimientos
+    where id_movimiento = new.id_recibo and id_cliente = new.id_cliente;
+
+    if not found or receipt_type <> 'recibo' then
+        raise exception 'La asignación debe apuntar a un recibo del mismo cliente.';
+    end if;
+
+    select coalesce(sum(importe_asignado), 0) into already_allocated
+    from public.gestoria_pago_asignaciones
+    where id_pago = new.id_pago
+      and id_asignacion is distinct from new.id_asignacion;
+
+    if already_allocated + new.importe_asignado > payment_total then
+        raise exception 'El importe asignado supera el importe total del pago.';
+    end if;
+
+    return new;
+end;
+$$;
+
+drop trigger if exists gestoria_pago_asignaciones_validate on public.gestoria_pago_asignaciones;
+create trigger gestoria_pago_asignaciones_validate
+    before insert or update on public.gestoria_pago_asignaciones
+    for each row execute function public.validate_gestoria_payment_allocation();
+
+create or replace function public.validate_gestoria_movement_update()
+returns trigger
+language plpgsql
+as $$
+declare
+    assigned_total numeric(14, 2);
+begin
+    if old.tipo is distinct from new.tipo and exists (
+        select 1 from public.gestoria_pago_asignaciones
+        where id_pago = old.id_movimiento or id_recibo = old.id_movimiento
+    ) then
+        raise exception 'No se puede cambiar el tipo de un movimiento que tiene pagos asociados.';
+    end if;
+
+    if new.tipo = 'pago' then
+        select coalesce(sum(importe_asignado), 0) into assigned_total
+        from public.gestoria_pago_asignaciones
+        where id_pago = new.id_movimiento;
+        if assigned_total > new.importe then
+            raise exception 'El importe del pago no puede ser menor que sus asignaciones.';
+        end if;
+    end if;
+
+    return new;
+end;
+$$;
+
+drop trigger if exists gestoria_movimientos_validate_update on public.gestoria_movimientos;
+create trigger gestoria_movimientos_validate_update
+    before update on public.gestoria_movimientos
+    for each row execute function public.validate_gestoria_movement_update();
+
+create or replace function public.admin_save_gestoria_payment(
+    p_id_movimiento uuid,
+    p_id_cliente text,
+    p_fecha date,
+    p_concepto text,
+    p_referencia_pago text,
+    p_importe numeric,
+    p_asignaciones jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    payment_id uuid;
+    current_type text;
+    current_client text;
+    assignment jsonb;
+    receipt_id uuid;
+    assigned_amount numeric(14, 2);
+    assigned_total numeric(14, 2) := 0;
+begin
+    if nullif(trim(p_id_cliente), '') is null then
+        raise exception 'Selecciona un cliente.';
+    end if;
+    if p_fecha is null then
+        raise exception 'La fecha del pago es obligatoria.';
+    end if;
+    if nullif(trim(p_concepto), '') is null then
+        raise exception 'El concepto del pago es obligatorio.';
+    end if;
+    if p_importe is null or p_importe <= 0 then
+        raise exception 'El importe del pago debe ser mayor que cero.';
+    end if;
+    if p_asignaciones is null or jsonb_typeof(p_asignaciones) <> 'array' then
+        raise exception 'Las asignaciones del pago no tienen un formato válido.';
+    end if;
+
+    if p_id_movimiento is null then
+        insert into public.gestoria_movimientos (
+            id_cliente, tipo, fecha, concepto, referencia_pago, importe
+        ) values (
+            p_id_cliente, 'pago', p_fecha, trim(p_concepto), nullif(trim(p_referencia_pago), ''), p_importe
+        ) returning id_movimiento into payment_id;
+    else
+        select tipo, id_cliente into current_type, current_client
+        from public.gestoria_movimientos
+        where id_movimiento = p_id_movimiento
+        for update;
+
+        if not found or current_type <> 'pago' or current_client <> p_id_cliente then
+            raise exception 'El pago no existe o no corresponde al cliente seleccionado.';
+        end if;
+
+        payment_id := p_id_movimiento;
+        delete from public.gestoria_pago_asignaciones where id_pago = payment_id;
+        update public.gestoria_movimientos
+        set fecha = p_fecha,
+            concepto = trim(p_concepto),
+            referencia_pago = nullif(trim(p_referencia_pago), ''),
+            importe = p_importe
+        where id_movimiento = payment_id and id_cliente = p_id_cliente;
+    end if;
+
+    for assignment in select * from jsonb_array_elements(p_asignaciones)
+    loop
+        receipt_id := nullif(assignment->>'id_recibo', '')::uuid;
+        assigned_amount := (assignment->>'importe')::numeric;
+        if receipt_id is null or assigned_amount is null or assigned_amount <= 0 then
+            raise exception 'Cada asignación debe tener un recibo y un importe mayor que cero.';
+        end if;
+
+        insert into public.gestoria_pago_asignaciones (
+            id_cliente, id_pago, id_recibo, importe_asignado
+        ) values (
+            p_id_cliente, payment_id, receipt_id, assigned_amount
+        );
+        assigned_total := assigned_total + assigned_amount;
+    end loop;
+
+    if assigned_total > p_importe then
+        raise exception 'La suma asignada supera el importe total del pago.';
+    end if;
+
+    return payment_id;
+end;
+$$;
+
+revoke all on function public.admin_save_gestoria_payment(uuid, text, date, text, text, numeric, jsonb) from public, anon, authenticated;
+grant execute on function public.admin_save_gestoria_payment(uuid, text, date, text, text, numeric, jsonb) to service_role;
+
+create or replace function public.admin_import_gestoria_batch(p_recibos jsonb, p_pagos jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+    receipt jsonb;
+    payment jsonb;
+    assignment jsonb;
+    client_id text;
+    invoice_number text;
+    receipt_id uuid;
+    payment_allocations jsonb;
+    receipt_count integer := 0;
+    payment_count integer := 0;
+begin
+    if p_recibos is null or jsonb_typeof(p_recibos) <> 'array' then
+        raise exception 'La lista de recibos no tiene un formato válido.';
+    end if;
+    if p_pagos is null or jsonb_typeof(p_pagos) <> 'array' then
+        raise exception 'La lista de pagos no tiene un formato válido.';
+    end if;
+    if jsonb_array_length(p_recibos) + jsonb_array_length(p_pagos) > 5000 then
+        raise exception 'El Excel supera el máximo de 5.000 recibos y pagos agrupados.';
+    end if;
+
+    for receipt in select value from jsonb_array_elements(p_recibos) as items(value)
+    loop
+        client_id := nullif(trim(receipt->>'id_cliente'), '');
+        invoice_number := nullif(trim(receipt->>'num_fra'), '');
+        if client_id is null or invoice_number is null or nullif(trim(receipt->>'concepto'), '') is null then
+            raise exception 'Cada recibo debe incluir ID cliente, concepto y número de factura.';
+        end if;
+        if not exists (select 1 from public.cliente_usuarios where id::text = client_id) then
+            raise exception 'No existe el cliente con id %.', client_id;
+        end if;
+        if (receipt->>'fecha_vencimiento')::date < (receipt->>'fecha')::date then
+            raise exception 'El vencimiento del recibo % es anterior a su fecha.', invoice_number;
+        end if;
+        insert into public.gestoria_movimientos (
+            id_cliente, tipo, fecha, fecha_vencimiento, concepto, num_fra, importe
+        ) values (
+            client_id,
+            'recibo',
+            (receipt->>'fecha')::date,
+            (receipt->>'fecha_vencimiento')::date,
+            trim(receipt->>'concepto'),
+            invoice_number,
+            (receipt->>'importe')::numeric
+        );
+        receipt_count := receipt_count + 1;
+    end loop;
+
+    for payment in select value from jsonb_array_elements(p_pagos) as items(value)
+    loop
+        client_id := nullif(trim(payment->>'id_cliente'), '');
+        if client_id is null or not exists (select 1 from public.cliente_usuarios where id::text = client_id) then
+            raise exception 'Un pago contiene un ID cliente inexistente.';
+        end if;
+        payment_allocations := '[]'::jsonb;
+        for assignment in select value from jsonb_array_elements(coalesce(payment->'asignaciones', '[]'::jsonb)) as items(value)
+        loop
+            invoice_number := nullif(trim(assignment->>'num_fra'), '');
+            if invoice_number is null then
+                raise exception 'Cada asignación de pago debe indicar el número de recibo.';
+            end if;
+            select id_movimiento into receipt_id
+            from public.gestoria_movimientos
+            where id_cliente = client_id
+              and tipo = 'recibo'
+              and lower(num_fra) = lower(invoice_number)
+            limit 1;
+            if receipt_id is null then
+                raise exception 'No se encontró el recibo % para el cliente %.', invoice_number, client_id;
+            end if;
+            payment_allocations := payment_allocations || jsonb_build_array(jsonb_build_object(
+                'id_recibo', receipt_id,
+                'importe', (assignment->>'importe')::numeric
+            ));
+        end loop;
+
+        perform public.admin_save_gestoria_payment(
+            null,
+            client_id,
+            (payment->>'fecha')::date,
+            trim(payment->>'concepto'),
+            nullif(trim(payment->>'referencia_pago'), ''),
+            (payment->>'importe')::numeric,
+            payment_allocations
+        );
+        payment_count := payment_count + 1;
+    end loop;
+
+    return jsonb_build_object('recibos', receipt_count, 'pagos', payment_count);
+end;
+$$;
+
+revoke all on function public.admin_import_gestoria_batch(jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.admin_import_gestoria_batch(jsonb, jsonb) to service_role;
+
+create or replace function public.admin_import_gestoria_batch(p_recibos jsonb, p_pagos jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+    receipt jsonb;
+    payment jsonb;
+    assignment jsonb;
+    client_id text;
+    invoice_number text;
+    receipt_id uuid;
+    payment_allocations jsonb;
+    created_payment_id uuid;
+    receipt_count integer := 0;
+    payment_count integer := 0;
+begin
+    if p_recibos is null or jsonb_typeof(p_recibos) <> 'array' then
+        raise exception 'La lista de recibos no tiene un formato válido.';
+    end if;
+    if p_pagos is null or jsonb_typeof(p_pagos) <> 'array' then
+        raise exception 'La lista de pagos no tiene un formato válido.';
+    end if;
+    if jsonb_array_length(p_recibos) + jsonb_array_length(p_pagos) > 5000 then
+        raise exception 'El Excel supera el máximo de 5.000 recibos y pagos agrupados.';
+    end if;
+
+    for receipt in select value from jsonb_array_elements(p_recibos) as items(value)
+    loop
+        client_id := nullif(trim(receipt->>'id_cliente'), '');
+        invoice_number := nullif(trim(receipt->>'num_fra'), '');
+        if client_id is null or invoice_number is null then
+            raise exception 'Cada recibo debe incluir ID cliente y número de factura.';
+        end if;
+        if not exists (select 1 from public.cliente_usuarios where id::text = client_id) then
+            raise exception 'No existe el cliente con id %.', client_id;
+        end if;
+        insert into public.gestoria_movimientos (
+            id_cliente, tipo, fecha, fecha_vencimiento, concepto, num_fra, importe
+        ) values (
+            client_id,
+            'recibo',
+            (receipt->>'fecha')::date,
+            (receipt->>'fecha_vencimiento')::date,
+            trim(receipt->>'concepto'),
+            invoice_number,
+            (receipt->>'importe')::numeric
+        );
+        receipt_count := receipt_count + 1;
+    end loop;
+
+    for payment in select value from jsonb_array_elements(p_pagos) as items(value)
+    loop
+        client_id := nullif(trim(payment->>'id_cliente'), '');
+        if client_id is null or not exists (select 1 from public.cliente_usuarios where id::text = client_id) then
+            raise exception 'Un pago contiene un ID cliente inexistente.';
+        end if;
+        payment_allocations := '[]'::jsonb;
+        for assignment in select value from jsonb_array_elements(coalesce(payment->'asignaciones', '[]'::jsonb)) as items(value)
+        loop
+            invoice_number := nullif(trim(assignment->>'num_fra'), '');
+            if invoice_number is null then
+                raise exception 'Cada asignación de pago debe indicar el número de recibo.';
+            end if;
+            select id_movimiento into receipt_id
+            from public.gestoria_movimientos
+            where id_cliente = client_id
+              and tipo = 'recibo'
+              and lower(num_fra) = lower(invoice_number)
+            limit 1;
+            if receipt_id is null then
+                raise exception 'No se encontró el recibo % para el cliente %.', invoice_number, client_id;
+            end if;
+            payment_allocations := payment_allocations || jsonb_build_array(jsonb_build_object(
+                'id_recibo', receipt_id,
+                'importe', (assignment->>'importe')::numeric
+            ));
+        end loop;
+
+        created_payment_id := public.admin_save_gestoria_payment(
+            null,
+            client_id,
+            (payment->>'fecha')::date,
+            trim(payment->>'concepto'),
+            nullif(trim(payment->>'referencia_pago'), ''),
+            (payment->>'importe')::numeric,
+            payment_allocations
+        );
+        payment_count := payment_count + 1;
+    end loop;
+
+    return jsonb_build_object('recibos', receipt_count, 'pagos', payment_count);
+end;
+$$;
+
+revoke all on function public.admin_import_gestoria_batch(jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.admin_import_gestoria_batch(jsonb, jsonb) to service_role;
+
+create table if not exists public.gestoria_movimientos (
+    id_movimiento uuid primary key default gen_random_uuid(),
+    id_cliente text not null,
+    tipo text not null check (tipo in ('recibo', 'pago')),
+    fecha date not null,
+    fecha_vencimiento date,
+    concepto text not null,
+    num_fra text,
+    referencia_pago text,
+    importe numeric(14, 2) not null check (importe > 0),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (id_movimiento, id_cliente),
+    check (
+        (tipo = 'recibo' and num_fra is not null and fecha_vencimiento is not null and referencia_pago is null)
+        or (tipo = 'pago' and num_fra is null and fecha_vencimiento is null)
+    )
+);
+
+create unique index if not exists gestoria_recibos_cliente_numero_uidx
+    on public.gestoria_movimientos (id_cliente, num_fra)
+    where tipo = 'recibo';
+
+create index if not exists gestoria_movimientos_cliente_fecha_idx
+    on public.gestoria_movimientos (id_cliente, fecha, created_at);
+
+alter table public.gestoria_movimientos enable row level security;
+
+create table if not exists public.gestoria_pago_asignaciones (
+    id_asignacion uuid primary key default gen_random_uuid(),
+    id_cliente text not null,
+    id_pago uuid not null,
+    id_recibo uuid not null,
+    importe_asignado numeric(14, 2) not null check (importe_asignado > 0),
+    created_at timestamptz not null default now(),
+    unique (id_pago, id_recibo),
+    foreign key (id_pago, id_cliente)
+        references public.gestoria_movimientos (id_movimiento, id_cliente) on delete cascade,
+    foreign key (id_recibo, id_cliente)
+        references public.gestoria_movimientos (id_movimiento, id_cliente) on delete restrict,
+    check (id_pago <> id_recibo)
+);
+
+create index if not exists gestoria_pago_asignaciones_cliente_recibo_idx
+    on public.gestoria_pago_asignaciones (id_cliente, id_recibo);
+
+alter table public.gestoria_pago_asignaciones enable row level security;
+
+create or replace function public.set_gestoria_movimientos_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+    new.updated_at = now();
+    return new;
+end;
+$$;
+
+drop trigger if exists gestoria_movimientos_updated_at on public.gestoria_movimientos;
+create trigger gestoria_movimientos_updated_at
+    before update on public.gestoria_movimientos
+    for each row execute function public.set_gestoria_movimientos_updated_at();
+
+create or replace function public.validate_gestoria_payment_allocation()
+returns trigger
+language plpgsql
+as $$
+declare
+    payment_type text;
+    payment_total numeric(14, 2);
+    receipt_type text;
+    already_allocated numeric(14, 2);
+begin
+    select tipo, importe into payment_type, payment_total
+    from public.gestoria_movimientos
+    where id_movimiento = new.id_pago and id_cliente = new.id_cliente
+    for update;
+    if not found or payment_type <> 'pago' then
+        raise exception 'La asignación debe apuntar a un pago del mismo cliente.';
+    end if;
+
+    select tipo into receipt_type
+    from public.gestoria_movimientos
+    where id_movimiento = new.id_recibo and id_cliente = new.id_cliente;
+    if not found or receipt_type <> 'recibo' then
+        raise exception 'La asignación debe apuntar a un recibo del mismo cliente.';
+    end if;
+
+    select coalesce(sum(importe_asignado), 0) into already_allocated
+    from public.gestoria_pago_asignaciones
+    where id_pago = new.id_pago
+      and id_asignacion is distinct from new.id_asignacion;
+    if already_allocated + new.importe_asignado > payment_total then
+        raise exception 'El importe asignado supera el importe total del pago.';
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists gestoria_pago_asignaciones_validate on public.gestoria_pago_asignaciones;
+create trigger gestoria_pago_asignaciones_validate
+    before insert or update on public.gestoria_pago_asignaciones
+    for each row execute function public.validate_gestoria_payment_allocation();
+
+create or replace function public.validate_gestoria_movement_update()
+returns trigger
+language plpgsql
+as $$
+declare
+    assigned_total numeric(14, 2);
+begin
+    if old.tipo is distinct from new.tipo and exists (
+        select 1 from public.gestoria_pago_asignaciones
+        where id_pago = old.id_movimiento or id_recibo = old.id_movimiento
+    ) then
+        raise exception 'No se puede cambiar el tipo de un movimiento con asignaciones.';
+    end if;
+    if new.tipo = 'pago' then
+        select coalesce(sum(importe_asignado), 0) into assigned_total
+        from public.gestoria_pago_asignaciones where id_pago = new.id_movimiento;
+        if assigned_total > new.importe then
+            raise exception 'El importe del pago no puede ser menor que sus asignaciones.';
+        end if;
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists gestoria_movimientos_validate_update on public.gestoria_movimientos;
+create trigger gestoria_movimientos_validate_update
+    before update on public.gestoria_movimientos
+    for each row execute function public.validate_gestoria_movement_update();
+
+create or replace function public.admin_save_gestoria_payment(
+    p_id_movimiento uuid,
+    p_id_cliente text,
+    p_fecha date,
+    p_concepto text,
+    p_referencia_pago text,
+    p_importe numeric,
+    p_asignaciones jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+    payment_id uuid;
+    current_type text;
+    current_client text;
+    assignment jsonb;
+    receipt_id uuid;
+    assigned_amount numeric(14, 2);
+    assigned_total numeric(14, 2) := 0;
+begin
+    if nullif(trim(p_id_cliente), '') is null then raise exception 'Selecciona un cliente.'; end if;
+    if p_fecha is null then raise exception 'La fecha del pago es obligatoria.'; end if;
+    if nullif(trim(p_concepto), '') is null then raise exception 'El concepto del pago es obligatorio.'; end if;
+    if p_importe is null or p_importe <= 0 then raise exception 'El importe debe ser mayor que cero.'; end if;
+    if p_asignaciones is null or jsonb_typeof(p_asignaciones) <> 'array' then
+        raise exception 'Las asignaciones del pago no tienen un formato válido.';
+    end if;
+
+    if p_id_movimiento is null then
+        insert into public.gestoria_movimientos (
+            id_cliente, tipo, fecha, concepto, referencia_pago, importe
+        ) values (
+            p_id_cliente, 'pago', p_fecha, trim(p_concepto), nullif(trim(p_referencia_pago), ''), p_importe
+        ) returning id_movimiento into payment_id;
+    else
+        select tipo, id_cliente into current_type, current_client
+        from public.gestoria_movimientos
+        where id_movimiento = p_id_movimiento
+        for update;
+        if not found or current_type <> 'pago' or current_client <> p_id_cliente then
+            raise exception 'El pago no existe o no corresponde al cliente seleccionado.';
+        end if;
+        payment_id := p_id_movimiento;
+        delete from public.gestoria_pago_asignaciones where id_pago = payment_id;
+        update public.gestoria_movimientos
+        set fecha = p_fecha,
+            concepto = trim(p_concepto),
+            referencia_pago = nullif(trim(p_referencia_pago), ''),
+            importe = p_importe
+        where id_movimiento = payment_id and id_cliente = p_id_cliente;
+    end if;
+
+    for assignment in select value from jsonb_array_elements(p_asignaciones) as items(value)
+    loop
+        receipt_id := nullif(assignment->>'id_recibo', '')::uuid;
+        assigned_amount := (assignment->>'importe')::numeric;
+        if receipt_id is null or assigned_amount is null or assigned_amount <= 0 then
+            raise exception 'Cada asignación debe tener un recibo y un importe mayor que cero.';
+        end if;
+        insert into public.gestoria_pago_asignaciones (
+            id_cliente, id_pago, id_recibo, importe_asignado
+        ) values (p_id_cliente, payment_id, receipt_id, assigned_amount);
+        assigned_total := assigned_total + assigned_amount;
+    end loop;
+
+    if assigned_total > p_importe then raise exception 'La suma asignada supera el importe del pago.'; end if;
+    return payment_id;
+end;
+$$;
+
+revoke all on function public.admin_save_gestoria_payment(uuid, text, date, text, text, numeric, jsonb) from public, anon, authenticated;
+grant execute on function public.admin_save_gestoria_payment(uuid, text, date, text, text, numeric, jsonb) to service_role;

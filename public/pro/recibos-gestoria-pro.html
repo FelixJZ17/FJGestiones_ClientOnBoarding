@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recibos de gestoría | Área PRO · FJ Gestiones</title>
+    <meta name="description" content="Consulta los recibos de gestoría y los pagos asociados.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../assets/js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body data-site-root="../" class="flex min-h-screen flex-col bg-slate-50 text-slate-800 antialiased">
+    <header class="border-b border-slate-800 bg-navy-900 text-white">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+            <a href="../area-cliente.html" class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500 text-lg text-navy-900"><i class="fa-solid fa-receipt"></i></span>
+                <span class="min-w-0"><span class="block text-[10px] font-semibold uppercase tracking-wider text-teal-300 sm:text-xs">Herramienta PRO</span><span class="block truncate text-base font-bold sm:text-lg">Recibos de gestoría</span></span>
+            </a>
+            <div class="flex shrink-0 items-center gap-2">
+                <a href="../area-cliente.html" class="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 sm:px-4 sm:text-sm"><i class="fa-solid fa-arrow-left"></i><span class="hidden sm:inline">Área cliente</span></a>
+                <button id="logout-button" type="button" class="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 sm:px-4 sm:text-sm"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Salir</span></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-7xl flex-grow flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="receipts-title">
+            <span class="inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-violet-700"><i class="fa-solid fa-lock"></i> Consulta privada</span>
+            <h1 id="receipts-title" class="mt-3 text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">Recibos y pagos de gestoría</h1>
+            <p id="client-caption" class="mt-2 text-sm leading-relaxed text-slate-600">Cargando los movimientos de tu cuenta…</p>
+        </section>
+
+        <section id="loading-panel" class="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm" role="status">
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-teal-600" aria-hidden="true"></i>
+            <p class="mt-3 text-sm font-semibold text-slate-500">Consultando recibos y pagos…</p>
+        </section>
+        <section id="error-panel" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm leading-relaxed text-rose-900" role="alert"></section>
+        <section id="empty-panel" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center sm:p-12">
+            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl text-slate-500"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+            <h2 class="mt-4 text-lg font-bold text-navy-900">Todavía no hay recibos registrados</h2>
+            <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">Cuando la asesoría registre un recibo o pago asociado a tu cuenta, aparecerá aquí.</p>
+        </section>
+
+        <div id="receipts-dashboard" class="hidden flex-col gap-6">
+            <section class="grid grid-cols-1 gap-3" aria-label="Resumen de recibos">
+                <article class="max-w-md rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><p class="text-xs font-bold uppercase tracking-wide text-amber-700">Recibos pendientes</p><p id="total-pending" class="mt-2 text-2xl font-extrabold text-navy-900">0,00 €</p></article>
+            </section>
+            <div class="flex justify-end">
+                <button id="generate-report-button" type="button" class="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-navy-700 disabled:cursor-wait disabled:opacity-60"><i class="fa-solid fa-file-pdf text-teal-300" aria-hidden="true"></i><span>Descargar reporte PDF</span></button>
+            </div>
+
+            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="receipts-list-title">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+                    <div><h2 id="receipts-list-title" class="font-bold text-navy-900">Estado de cada recibo</h2><p class="mt-1 text-xs text-slate-500">El estado se calcula a partir de los pagos asociados.</p></div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="text-xs font-semibold text-slate-600">Estado
+                            <select id="receipt-status-filter" class="ml-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"><option value="PendientesPago">Pendientes de pago</option><option value="Todos">Todos</option><option value="Pagado">Pagados</option><option value="Saldo a favor">Con saldo a favor</option></select>
+                        </label>
+                        <label class="text-xs font-semibold text-slate-600">Año
+                            <select id="receipt-year-filter" class="ml-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"><option value="Todos">Todos los años</option></select>
+                        </label>
+                    </div>
+                </div>
+                <div class="overflow-x-auto"><table class="min-w-[850px] w-full text-left text-xs"><thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th class="px-3 py-3">Factura</th><th class="px-3 py-3">Concepto</th><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Vencimiento</th><th class="px-3 py-3 text-right">Importe</th><th class="px-3 py-3 text-right">Pagado</th><th class="px-3 py-3 text-right">Pendiente</th><th class="px-3 py-3">Estado</th></tr></thead><tbody id="receipts-body" class="divide-y divide-slate-100"><tr><td colspan="8" class="px-3 py-8 text-center text-slate-400">No hay recibos.</td></tr></tbody></table></div>
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="ledger-title">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5"><div><h2 id="ledger-title" class="font-bold text-navy-900">Todos los movimientos</h2><p class="mt-1 text-xs text-slate-500">Los recibos aumentan el histórico y los pagos lo reducen.</p></div><label class="text-xs font-semibold text-slate-600">Año
+                    <select id="ledger-year-filter" class="ml-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"><option value="Todos">Todos los años</option></select>
+                </label></div>
+                <div class="overflow-x-auto"><table class="min-w-[850px] w-full text-left text-xs"><thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Movimiento</th><th class="px-3 py-3">Concepto / referencia</th><th class="px-3 py-3">Recibo asociado</th><th class="px-3 py-3 text-right">Importe</th><th class="px-3 py-3 text-right">Pagos</th><th class="px-3 py-3 text-right">Histórico</th></tr></thead><tbody id="ledger-body" class="divide-y divide-slate-100"><tr><td colspan="7" class="px-3 py-8 text-center text-slate-400">No hay movimientos.</td></tr></tbody></table></div>
+            </section>
+
+            <p class="text-xs leading-relaxed text-slate-500">Esta es una vista de consulta. Si detectas un error o no reconoces un recibo, contacta con tu asesoría para que lo revise.</p>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script src="../assets/js/recibosGestoriaPro.js"></script>
+    <script src="../assets/js/footer.js"></script>
+</body>
+</html>
