@@ -759,3 +759,57 @@ $$;
 
 revoke all on function public.admin_save_gestoria_payment(uuid, text, date, text, text, numeric, jsonb) from public, anon, authenticated;
 grant execute on function public.admin_save_gestoria_payment(uuid, text, date, text, text, numeric, jsonb) to service_role;
+
+create table if not exists public.resultados_periodos_pro (
+    id_registro uuid primary key default gen_random_uuid(),
+    id_cliente text not null,
+    anio integer not null check (anio between 1900 and 9999),
+    periodo smallint not null check (periodo between 1 and 4),
+    ingresos numeric(14, 2) not null default 0,
+    compras_explotacion numeric(14, 2) not null default 0,
+    autonomo numeric(14, 2) not null default 0,
+    servicios numeric(14, 2) not null default 0,
+    suministros numeric(14, 2) not null default 0,
+    serv_prof_independientes numeric(14, 2) not null default 0,
+    amortizaciones numeric(14, 2) not null default 0,
+    nominas numeric(14, 2) not null default 0,
+    seguros_sociales numeric(14, 2) not null default 0,
+    alquileres numeric(14, 2) not null default 0,
+    aseguradoras numeric(14, 2) not null default 0,
+    reparacion_conservacion numeric(14, 2) not null default 0,
+    publicidad numeric(14, 2) not null default 0,
+    otros numeric(14, 2) not null default 0,
+    iva_soportado numeric(14, 2) not null default 0,
+    iva_repercutido numeric(14, 2) not null default 0,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (id_cliente, anio, periodo)
+);
+
+alter table public.resultados_periodos_pro
+    add column if not exists alquileres numeric(14, 2) not null default 0,
+    add column if not exists aseguradoras numeric(14, 2) not null default 0,
+    add column if not exists reparacion_conservacion numeric(14, 2) not null default 0,
+    add column if not exists publicidad numeric(14, 2) not null default 0,
+    add column if not exists iva_soportado numeric(14, 2) not null default 0,
+    add column if not exists iva_repercutido numeric(14, 2) not null default 0;
+
+alter table public.resultados_periodos_pro enable row level security;
+
+create index if not exists resultados_periodos_pro_cliente_periodo_idx
+    on public.resultados_periodos_pro (id_cliente, anio desc, periodo desc);
+
+create or replace function public.set_resultados_periodos_pro_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+    new.updated_at = now();
+    return new;
+end;
+$$;
+
+drop trigger if exists resultados_periodos_pro_updated_at on public.resultados_periodos_pro;
+create trigger resultados_periodos_pro_updated_at
+    before update on public.resultados_periodos_pro
+    for each row execute function public.set_resultados_periodos_pro_updated_at();

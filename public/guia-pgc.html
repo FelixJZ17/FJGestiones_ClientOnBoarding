@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan General Contable | FJ Gestiones</title>
+    <meta name="description" content="Busca cuentas del Plan General Contable por código o descripción y consulta su uso habitual.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body data-page="guia-pgc" data-site-root="./" data-site-mode="tool" class="flex min-h-screen flex-col bg-slate-50 text-slate-800 antialiased">
+    <div id="site-header"></div>
+    <div id="site-hero"></div>
+
+    <main class="mx-auto w-full max-w-7xl flex-grow px-4 py-8 sm:px-6 lg:px-8">
+        <section aria-labelledby="pgc-search-title" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="max-w-3xl">
+                <h2 id="pgc-search-title" class="text-lg font-bold text-navy-900 sm:text-xl">Buscador de cuentas</h2>
+                <p class="mt-1 text-sm leading-relaxed text-slate-600">Escribe un código (por ejemplo, 472) o una descripción (por ejemplo, IVA soportado) para encontrar la cuenta.</p>
+            </div>
+            <div class="mt-5">
+                <label for="pgc-search" class="mb-2 block text-sm font-semibold text-navy-900">Buscar cuenta contable</label>
+                <div class="flex gap-2">
+                    <div class="relative min-w-0 flex-1">
+                        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+                        <input id="pgc-search" type="search" autocomplete="off" placeholder="Código o nombre de la cuenta…" class="w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/15" aria-controls="pgc-groups">
+                    </div>
+                    <button id="pgc-clear" type="button" class="shrink-0 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-teal-500/15" aria-label="Limpiar búsqueda">Limpiar</button>
+                </div>
+                <p id="pgc-results-count" class="mt-3 text-xs font-medium text-slate-500" aria-live="polite"></p>
+            </div>
+        </section>
+
+        <div id="pgc-no-results" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="status">
+            <i class="fa-solid fa-circle-info mr-2 text-amber-600" aria-hidden="true"></i>No se han encontrado cuentas. Prueba con otro código o término.
+        </div>
+
+        <div id="pgc-groups" class="mt-6 space-y-5">
+            <section class="pgc-group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pgc-group-1">
+                <h2 id="pgc-group-1" class="border-b border-slate-100 bg-slate-50 px-5 py-4 text-base font-bold text-navy-900">Grupo 1: Financiación básica</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[32rem] text-left text-sm">
+                        <thead class="sr-only"><tr><th scope="col">Código</th><th scope="col">Cuenta</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr class="pgc-row"><td class="w-28 px-5 py-3 font-mono font-bold text-teal-800">100</td><td class="px-5 py-3 text-slate-700">Capital social</td></tr>
+                            <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">102</td><td class="px-5 py-3 text-slate-700">Capital (empresas individuales / autónomos)</td></tr>
+                            <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">112</td><td class="px-5 py-3 text-slate-700">Reserva legal</td></tr>
+                            <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">113</td><td class="px-5 py-3 text-slate-700">Reservas voluntarias</td></tr>
+                            <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">121</td><td class="px-5 py-3 text-slate-700">Resultados negativos de ejercicios anteriores</td></tr>
+                            <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">129</td><td class="px-5 py-3 text-slate-700">Resultado del ejercicio</td></tr>
+                            <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">170</td><td class="px-5 py-3 text-slate-700">Deudas a largo plazo con entidades de crédito</td></tr>
+                            <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">173</td><td class="px-5 py-3 text-slate-700">Proveedores de inmovilizado a largo plazo</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="pgc-group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pgc-group-2">
+                <h2 id="pgc-group-2" class="border-b border-slate-100 bg-slate-50 px-5 py-4 text-base font-bold text-navy-900">Grupo 2: Activo no corriente</h2>
+                <div class="overflow-x-auto"><table class="w-full min-w-[32rem] text-left text-sm"><thead class="sr-only"><tr><th scope="col">Código</th><th scope="col">Cuenta</th></tr></thead><tbody class="divide-y divide-slate-100">
+                    <tr class="pgc-row"><td class="w-28 px-5 py-3 font-mono font-bold text-teal-800">206</td><td class="px-5 py-3 text-slate-700">Aplicaciones informáticas</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">210</td><td class="px-5 py-3 text-slate-700">Terrenos y bienes naturales</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">211</td><td class="px-5 py-3 text-slate-700">Construcciones</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">213</td><td class="px-5 py-3 text-slate-700">Maquinaria</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">216</td><td class="px-5 py-3 text-slate-700">Mobiliario</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">217</td><td class="px-5 py-3 text-slate-700">Equipos para procesos de información</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">218</td><td class="px-5 py-3 text-slate-700">Elementos de transporte</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">280</td><td class="px-5 py-3 text-slate-700">Amortización acumulada del inmovilizado intangible</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">281</td><td class="px-5 py-3 text-slate-700">Amortización acumulada del inmovilizado material</td></tr>
+                </tbody></table></div>
+            </section>
+
+            <section class="pgc-group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pgc-group-3">
+                <h2 id="pgc-group-3" class="border-b border-slate-100 bg-slate-50 px-5 py-4 text-base font-bold text-navy-900">Grupo 3: Existencias</h2>
+                <div class="overflow-x-auto"><table class="w-full min-w-[32rem] text-left text-sm"><thead class="sr-only"><tr><th scope="col">Código</th><th scope="col">Cuenta</th></tr></thead><tbody class="divide-y divide-slate-100">
+                    <tr class="pgc-row"><td class="w-28 px-5 py-3 font-mono font-bold text-teal-800">300</td><td class="px-5 py-3 text-slate-700">Mercaderías</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">310</td><td class="px-5 py-3 text-slate-700">Materias primas</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">326</td><td class="px-5 py-3 text-slate-700">Embalajes</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">327</td><td class="px-5 py-3 text-slate-700">Envases</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">328</td><td class="px-5 py-3 text-slate-700">Material de oficina</td></tr>
+                </tbody></table></div>
+            </section>
+
+            <section class="pgc-group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pgc-group-4">
+                <h2 id="pgc-group-4" class="border-b border-slate-100 bg-slate-50 px-5 py-4 text-base font-bold text-navy-900">Grupo 4: Acreedores y deudores por operaciones comerciales</h2>
+                <div class="overflow-x-auto"><table class="w-full min-w-[32rem] text-left text-sm"><thead class="sr-only"><tr><th scope="col">Código</th><th scope="col">Cuenta</th></tr></thead><tbody class="divide-y divide-slate-100">
+                    <tr class="pgc-row"><td class="w-28 px-5 py-3 font-mono font-bold text-teal-800">400</td><td class="px-5 py-3 text-slate-700">Proveedores</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">407</td><td class="px-5 py-3 text-slate-700">Anticipos a proveedores</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">410</td><td class="px-5 py-3 text-slate-700">Acreedores por prestaciones de servicios</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">430</td><td class="px-5 py-3 text-slate-700">Clientes</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">436</td><td class="px-5 py-3 text-slate-700">Clientes de dudoso cobro</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">438</td><td class="px-5 py-3 text-slate-700">Anticipos de clientes</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">440</td><td class="px-5 py-3 text-slate-700">Deudores</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">460</td><td class="px-5 py-3 text-slate-700">Anticipos de remuneraciones</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">465</td><td class="px-5 py-3 text-slate-700">Remuneraciones pendientes de pago</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">4700</td><td class="px-5 py-3 text-slate-700">Hacienda Pública, deudora por IVA</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">472</td><td class="px-5 py-3 text-slate-700">Hacienda Pública, IVA soportado</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">473</td><td class="px-5 py-3 text-slate-700">Hacienda Pública, retenciones y pagos a cuenta</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">474</td><td class="px-5 py-3 text-slate-700">Activos por impuesto diferido</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">4750</td><td class="px-5 py-3 text-slate-700">Hacienda Pública, acreedora por IVA</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">4751</td><td class="px-5 py-3 text-slate-700">Hacienda Pública, acreedora por retenciones practicadas</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">4752</td><td class="px-5 py-3 text-slate-700">Hacienda Pública, acreedora por impuesto sobre sociedades</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">476</td><td class="px-5 py-3 text-slate-700">Organismos de la Seguridad Social, acreedores</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">477</td><td class="px-5 py-3 text-slate-700">Hacienda Pública, IVA repercutido</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">480</td><td class="px-5 py-3 text-slate-700">Gastos anticipados</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">485</td><td class="px-5 py-3 text-slate-700">Ingresos anticipados</td></tr>
+                </tbody></table></div>
+            </section>
+
+            <section class="pgc-group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pgc-group-5">
+                <h2 id="pgc-group-5" class="border-b border-slate-100 bg-slate-50 px-5 py-4 text-base font-bold text-navy-900">Grupo 5: Cuentas financieras</h2>
+                <div class="overflow-x-auto"><table class="w-full min-w-[32rem] text-left text-sm"><thead class="sr-only"><tr><th scope="col">Código</th><th scope="col">Cuenta</th></tr></thead><tbody class="divide-y divide-slate-100">
+                    <tr class="pgc-row"><td class="w-28 px-5 py-3 font-mono font-bold text-teal-800">520</td><td class="px-5 py-3 text-slate-700">Deudas a corto plazo con entidades de crédito</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">523</td><td class="px-5 py-3 text-slate-700">Proveedores de inmovilizado a corto plazo</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">551</td><td class="px-5 py-3 text-slate-700">Cuenta corriente con socios y administradores</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">555</td><td class="px-5 py-3 text-slate-700">Partidas pendientes de aplicación</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">570</td><td class="px-5 py-3 text-slate-700">Caja, euros</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">572</td><td class="px-5 py-3 text-slate-700">Bancos e instituciones de crédito c/c vista, euros</td></tr>
+                </tbody></table></div>
+            </section>
+
+            <section class="pgc-group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pgc-group-6">
+                <h2 id="pgc-group-6" class="border-b border-slate-100 bg-slate-50 px-5 py-4 text-base font-bold text-navy-900">Grupo 6: Compras y gastos</h2>
+                <div class="overflow-x-auto"><table class="w-full min-w-[32rem] text-left text-sm"><thead class="sr-only"><tr><th scope="col">Código</th><th scope="col">Cuenta</th></tr></thead><tbody class="divide-y divide-slate-100">
+                    <tr class="pgc-row"><td class="w-28 px-5 py-3 font-mono font-bold text-teal-800">600</td><td class="px-5 py-3 text-slate-700">Compras de mercaderías</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">601</td><td class="px-5 py-3 text-slate-700">Compras de materias primas</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">606</td><td class="px-5 py-3 text-slate-700">Descuentos sobre compras por pronto pago</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">608</td><td class="px-5 py-3 text-slate-700">Devoluciones de compras y operaciones similares</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">609</td><td class="px-5 py-3 text-slate-700">“Rappels” por compras</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">610</td><td class="px-5 py-3 text-slate-700">Variación de existencias de mercaderías</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">621</td><td class="px-5 py-3 text-slate-700">Arrendamientos y cánones</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">622</td><td class="px-5 py-3 text-slate-700">Reparaciones y conservación</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">623</td><td class="px-5 py-3 text-slate-700">Servicios de profesionales independientes</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">624</td><td class="px-5 py-3 text-slate-700">Transportes</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">625</td><td class="px-5 py-3 text-slate-700">Primas de seguros</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">626</td><td class="px-5 py-3 text-slate-700">Servicios bancarios y similares</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">627</td><td class="px-5 py-3 text-slate-700">Publicidad, propaganda y relaciones públicas</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">628</td><td class="px-5 py-3 text-slate-700">Suministros</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">629</td><td class="px-5 py-3 text-slate-700">Otros servicios</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">630</td><td class="px-5 py-3 text-slate-700">Impuesto sobre beneficios</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">631</td><td class="px-5 py-3 text-slate-700">Otros tributos</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">640</td><td class="px-5 py-3 text-slate-700">Sueldos y salarios</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">641</td><td class="px-5 py-3 text-slate-700">Indemnizaciones</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">642</td><td class="px-5 py-3 text-slate-700">Seguridad Social a cargo de la empresa</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">662</td><td class="px-5 py-3 text-slate-700">Intereses de deudas</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">678</td><td class="px-5 py-3 text-slate-700">Gastos excepcionales</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">680</td><td class="px-5 py-3 text-slate-700">Amortización del inmovilizado intangible</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">681</td><td class="px-5 py-3 text-slate-700">Amortización del inmovilizado material</td></tr>
+                </tbody></table></div>
+            </section>
+
+            <section class="pgc-group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="pgc-group-7">
+                <h2 id="pgc-group-7" class="border-b border-slate-100 bg-slate-50 px-5 py-4 text-base font-bold text-navy-900">Grupo 7: Ventas e ingresos</h2>
+                <div class="overflow-x-auto"><table class="w-full min-w-[32rem] text-left text-sm"><thead class="sr-only"><tr><th scope="col">Código</th><th scope="col">Cuenta</th></tr></thead><tbody class="divide-y divide-slate-100">
+                    <tr class="pgc-row"><td class="w-28 px-5 py-3 font-mono font-bold text-teal-800">700</td><td class="px-5 py-3 text-slate-700">Ventas de mercaderías</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">705</td><td class="px-5 py-3 text-slate-700">Prestaciones de servicios</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">706</td><td class="px-5 py-3 text-slate-700">Descuentos sobre ventas por pronto pago</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">708</td><td class="px-5 py-3 text-slate-700">Devoluciones de ventas y operaciones similares</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">709</td><td class="px-5 py-3 text-slate-700">“Rappels” sobre ventas</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">740</td><td class="px-5 py-3 text-slate-700">Subvenciones, donaciones y legados a la explotación</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">752</td><td class="px-5 py-3 text-slate-700">Ingresos por arrendamientos</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">759</td><td class="px-5 py-3 text-slate-700">Ingresos por servicios diversos</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">769</td><td class="px-5 py-3 text-slate-700">Otros ingresos financieros</td></tr>
+                    <tr class="pgc-row"><td class="px-5 py-3 font-mono font-bold text-teal-800">778</td><td class="px-5 py-3 text-slate-700">Ingresos excepcionales</td></tr>
+                </tbody></table></div>
+            </section>
+        </div>
+
+        <aside class="mt-6 flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm leading-relaxed text-blue-900">
+            <i class="fa-solid fa-circle-info mt-0.5 text-blue-600" aria-hidden="true"></i>
+            <p>Guía orientativa basada en el PGC. Los asientos son esquemáticos: salvo que se indique, no incluyen IVA ni retenciones, que deben registrarse cuando procedan. Los tipos e importes son ilustrativos; confirma los aplicables según operación, territorio y régimen fiscal. La cuenta contable no determina por sí sola la deducibilidad fiscal: comprueba afectación, justificación, devengo y límites aplicables. La numeración y denominación del cuadro de cuentas sirven de referencia y pueden desarrollarse con subcuentas propias, respetando los criterios de registro y valoración.</p>
+        </aside>
+
+        <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="pgc-sources-title">
+            <h2 id="pgc-sources-title" class="text-base font-bold text-navy-900">Fuentes y alcance</h2>
+            <p class="mt-1 text-sm leading-relaxed text-slate-600">Ejemplos didácticos preparados a partir de las definiciones y relaciones contables oficiales; no sustituyen el análisis de la operación concreta ni de la normativa vigente.</p>
+            <ul class="mt-4 flex flex-col gap-2 text-sm">
+                <li><a class="font-semibold text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-950" href="https://www.boe.es/buscar/act.php?id=BOE-A-2007-19884" target="_blank" rel="noopener noreferrer">Plan General de Contabilidad — Real Decreto 1514/2007 (BOE)</a></li>
+                <li><a class="font-semibold text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-950" href="https://www.boe.es/buscar/act.php?id=BOE-A-2007-19966" target="_blank" rel="noopener noreferrer">Plan General de Contabilidad de PYMES — Real Decreto 1515/2007 (BOE)</a></li>
+                <li><a class="font-semibold text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-950" href="https://www.boe.es/buscar/act.php?id=BOE-A-2014-12328" target="_blank" rel="noopener noreferrer">Ley 27/2014 del Impuesto sobre Sociedades (BOE)</a></li>
+                <li><a class="font-semibold text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-950" href="https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740" target="_blank" rel="noopener noreferrer">Ley 37/1992 del Impuesto sobre el Valor Añadido (BOE)</a></li>
+            </ul>
+        </section>
+    </main>
+
+    <div id="site-footer"></div>
+    <script src="assets/js/shared.js"></script>
+    <script src="assets/js/guiaPgc.js"></script>
+</body>
+</html>

@@ -102,6 +102,11 @@
             badge: 'Herramienta · Presupuestos',
             title: 'Crea tu presupuesto paso a paso',
             subtitle: 'Prepara una propuesta clara, añade condiciones de pago y guarda un PDF para enviarlo a tu cliente.'
+        },
+        'guia-pgc': {
+            badge: 'Herramienta · Contabilidad',
+            title: 'Plan General Contable',
+            subtitle: 'Encuentra la cuenta contable que buscas por su código o descripción.'
         }
     };
 
@@ -137,6 +142,10 @@
         'crea-tu-presupuesto': {
             label: 'Herramienta comercial',
             title: 'Crea tu presupuesto'
+        },
+        'guia-pgc': {
+            label: 'Herramienta contable',
+            title: 'Plan General Contable'
         }
     };
 

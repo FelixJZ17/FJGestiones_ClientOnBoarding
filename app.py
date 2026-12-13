@@ -72,7 +72,7 @@ IP_HASH_SALT = os.getenv('IP_HASH_SALT', 'change-this-salt')
 ALLOWED_ORIGIN = os.getenv('ALLOWED_ORIGIN', '').rstrip('/')
 
 ALLOWED_PAGES = {
-    'index', 'blog-index', 'presupuesto', 'Area-cliente-login', 'area-cliente', 'contacto', 'sobre-mi', 'rgpd', 'servicios',
+    'index', 'blog-index', 'presupuesto', 'Area-cliente-login', 'area-cliente', 'contacto', 'sobre-mi', 'rgpd', 'servicios', 'guia-pgc',
     'comparador_RETA',
     'herramientas/autonomo/bienvenida',
     'herramientas/autonomo/obligaciones',
@@ -622,6 +622,48 @@ def pro_balances():
         return jsonify({'error': 'No se pudieron cargar los balances.'}), 500
 
     result = jsonify({'records': response.data or []})
+    result.headers['Cache-Control'] = 'private, no-store'
+    return result
+
+
+@app.get('/api/pro/resultados-periodos')
+@limiter.limit('60 per minute')
+def pro_resultados_periodos():
+    client_id = session.get('cliente_id')
+    if not client_id:
+        return jsonify({'error': 'Sesión no válida.'}), 401
+    if not SUPABASE_CLIENT:
+        return jsonify({'error': 'La consulta de resultados todavía no está configurada.'}), 503
+
+    columns = (
+        'id_registro, anio, periodo, ingresos, compras_explotacion, autonomo, servicios, '
+        'suministros, serv_prof_independientes, amortizaciones, nominas, seguros_sociales, alquileres, '
+        'aseguradoras, reparacion_conservacion, publicidad, otros, iva_soportado, iva_repercutido'
+    )
+    try:
+        records = []
+        offset = 0
+        page_size = 1000
+        while True:
+            response = (
+                SUPABASE_CLIENT.table('resultados_periodos_pro')
+                .select(columns)
+                .eq('id_cliente', str(client_id))
+                .order('anio', desc=True)
+                .order('periodo', desc=True)
+                .range(offset, offset + page_size - 1)
+                .execute()
+            )
+            page_records = response.data or []
+            records.extend(page_records)
+            if len(page_records) < page_size:
+                break
+            offset += page_size
+    except Exception:
+        app.logger.exception('No se pudieron consultar los resultados del cliente autenticado')
+        return jsonify({'error': 'No se pudieron cargar los resultados.'}), 500
+
+    result = jsonify({'records': records})
     result.headers['Cache-Control'] = 'private, no-store'
     return result
 

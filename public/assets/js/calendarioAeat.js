@@ -12,7 +12,8 @@
         var parsed = parseFloat(text);
         return Number.isFinite(parsed) ? parsed : 0;
     };
-    var amount = function (value) { return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(numericValue(value)); };
+    var amount = function (value) { return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(numericValue(value)); };
+    var amountDay = function (value) { return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(numericValue(value)); };
     var dateText = function (value) { if (!value) return 'Sin fecha'; var date = new Date(value + 'T00:00:00'); return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
     var today = function () { var date = new Date(); date.setHours(0, 0, 0, 0); return date; };
 
@@ -115,7 +116,7 @@
             for (var day = 1; day <= lastDay.getDate(); day += 1) {
                 var dayKey = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
                 var dayEvents = eventsMonth.filter(function (event) { return event.fecha_vto === dayKey; });
-                var cell = '<div class="day-cell' + (dayEvents.length ? ' has-event' : '') + '"><div class="day-number">' + day + '</div><div class="events-container">' + dayEvents.map(function (event) { return '<button type="button" data-event-id="' + escapeHtml(event.id_registro) + '" title="' + escapeHtml(event.resumen_concepto || event.modelo || 'Obligación AEAT') + ' · ' + amount(event.total_a_pagar) + '" class="event-badge is-' + classify(event) + '">' + amount(event.total_a_pagar) + '</button>'; }).join('') + '</div></div>';
+                var cell = '<div class="day-cell' + (dayEvents.length ? ' has-event' : '') + '"><div class="day-number">' + day + '</div><div class="events-container">' + dayEvents.map(function (event) { return '<button type="button" data-event-id="' + escapeHtml(event.id_registro) + '" title="' + escapeHtml(event.resumen_concepto || event.modelo || 'Obligación AEAT') + ' · ' + amountDay(event.total_a_pagar) + '" class="event-badge is-' + classify(event) + '">' + amountDay(event.total_a_pagar) + '</button>'; }).join('') + '</div></div>';
                 cells.push(cell);
             }
             return '<article class="self-start rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><div class="month-title"><span>' + escapeHtml(label) + '</span><span class="month-total-badge ' + monthStatus(eventsMonth) + '">' + amount(monthTotal) + '</span></div><div class="calendar-grid">' + headers + cells.join('') + '</div></article>';
